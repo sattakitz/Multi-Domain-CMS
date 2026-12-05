@@ -1,0 +1,234 @@
+{
+  "info": {
+    "name": "Multi-Domain CMS RESTful API (v1)",
+    "description": "Postman Collection สำหรับทดสอบระบบ Multi-Domain CMS (Sanctum Auth, Public Content API, Admin Content API และ Admin Dev Transfer API)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "bearer_token", "value": "" },
+    { "key": "domain_key", "value": "dom_tech_daily_demo_key_2026" },
+    { "key": "domain_id", "value": "1" },
+    { "key": "target_domain_id", "value": "2" },
+    { "key": "article_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth (Sanctum)",
+      "item": [
+        {
+          "name": "Login (admin_dev) — Auto-save Bearer Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.access_token) {",
+                  "  pm.collectionVariables.set('bearer_token', json.data.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"dev@cms.local\",\n  \"password\": \"password123\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login (admin_webmaster)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"webmaster@cms.local\",\n  \"password\": \"password123\",\n  \"device_name\": \"postman-webmaster\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User & Permitted Domains",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{bearer_token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{bearer_token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Public / Domain Content API (React / Vue / Angular)",
+      "item": [
+        {
+          "name": "Get Domain Info",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Domain-Key", "value": "{{domain_key}}" }
+            ],
+            "url": "{{base_url}}/api/v1/public/domain"
+          }
+        },
+        {
+          "name": "List Published Articles (Cached)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Domain-Key", "value": "{{domain_key}}" }
+            ],
+            "url": "{{base_url}}/api/v1/public/articles?per_page=10"
+          }
+        },
+        {
+          "name": "Get Published Article by Slug",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Domain-Key", "value": "{{domain_key}}" }
+            ],
+            "url": "{{base_url}}/api/v1/public/articles/multi-domain-cms-guide"
+          }
+        },
+        {
+          "name": "List Domain Categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Domain-Key", "value": "{{domain_key}}" }
+            ],
+            "url": "{{base_url}}/api/v1/public/categories"
+          }
+        },
+        {
+          "name": "List Domain Tags",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Domain-Key", "value": "{{domain_key}}" }
+            ],
+            "url": "{{base_url}}/api/v1/public/tags"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Admin Content API (Scoped by Domain)",
+      "item": [
+        {
+          "name": "List Articles in Domain",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{bearer_token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/admin/domains/{{domain_id}}/articles"
+          }
+        },
+        {
+          "name": "Create Article (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{bearer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"ทดสอบสร้างบทความผ่าน RESTful API\",\n  \"category_id\": 1,\n  \"content\": \"<p>เนื้อหาบทความทดสอบที่สร้างผ่าน Postman API พร้อมระบบสร้าง Slug และ Excerpt อัตโนมัติ</p>\",\n  \"status\": \"published\",\n  \"tag_ids\": [1]\n}"
+            },
+            "url": "{{base_url}}/api/v1/admin/domains/{{domain_id}}/articles"
+          }
+        },
+        {
+          "name": "Duplicate Article (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{bearer_token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/admin/domains/{{domain_id}}/articles/{{article_id}}/duplicate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Admin Dev API (admin_dev Only)",
+      "item": [
+        {
+          "name": "List All Domains (with API Keys)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{bearer_token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/admin/dev/domains"
+          }
+        },
+        {
+          "name": "Transfer Article Cross-Domain (Transaction)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{bearer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_domain_id\": 2,\n  \"target_category_id\": 3,\n  \"tag_strategy\": \"match_or_create\",\n  \"note\": \"โอนย้ายบทความข้ามโดเมนผ่าน API\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/admin/dev/articles/{{article_id}}/transfer"
+          }
+        },
+        {
+          "name": "Get Transfer Logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{bearer_token}}" }
+            ],
+            "url": "{{base_url}}/api/v1/admin/dev/transfer-logs"
+          }
+        }
+      ]
+    }
+  ]
+}
